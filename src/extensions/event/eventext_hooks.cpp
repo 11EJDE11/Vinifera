@@ -35,13 +35,13 @@
 
 
 /**
- *  The command count in a FRAMEINFO or FRAMESYNC packet is 16 bits wide, so it wraps after
- *  65535 commands. The game kept only a higher raw count, so a sender's count stopped growing
- *  at the wrap while the received count kept growing: Wait_For_Players then let a frame run
- *  before all of that player's events for it had arrived, and the late ones were dropped on
- *  that machine only, desyncing it. This extends the count from the full count already held.
+ *  Each packet says how many commands its sender has sent so far, so a frame can wait until
+ *  all of them have arrived. The number is only 16 bits, so it starts again from 0 after 65535
+ *  commands, and the game stopped waiting for that player from then on: a frame could run
+ *  while some of their commands were still on the way, and that machine desynced. This turns
+ *  the number back into the full count before it is used.
  *
- *  TSpp's FrameStatsStruct::Recv holds the count the sender claims; Send counts what arrived.
+ *  TSpp's FrameStatsStruct names are swapped: Recv holds the count the sender claims.
  *
  *  @author: 11EJDE11
  */
@@ -54,7 +54,8 @@ DEFINE_HOOK(0x005B3693, _Process_Receive_Packet_Extend_Command_Count, 5)
     unsigned short const count = event->Data.FrameInfo.CommandCount;
 
     /**
-     *  Counts only grow, and never by 32768 between two packets; a smaller one is an older packet.
+     *  The count only goes up, and by far less than 32768 between packets: a small step forward
+     *  is new, anything else is an older packet arriving late.
      */
     unsigned short const ahead = static_cast<unsigned short>(count - static_cast<unsigned short>(held));
     unsigned const extended = ahead < 0x8000
