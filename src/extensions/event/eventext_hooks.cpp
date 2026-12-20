@@ -27,10 +27,46 @@
 #include "rules.h"
 #include "session.h"
 #include "sessionext.h"
+#include "queue.h"
 #include "syringe.h"
 #include "tibsun_functions.h"
 #include "version.h"
 #include "vinifera_globals.h"
+
+
+/**
+ *  The command count in a FRAMEINFO or FRAMESYNC packet is 16 bits wide, so it wraps after
+ *  65535 commands. The game kept only a higher raw count, so a sender's count stopped growing
+ *  at the wrap while the received count kept growing: Wait_For_Players then let a frame run
+ *  before all of that player's events for it had arrived, and the late ones were dropped on
+ *  that machine only, desyncing it. This extends the count from the full count already held.
+ *
+ *  TSpp's FrameStatsStruct::Recv holds the count the sender claims; Send counts what arrived.
+ *
+ *  @author: 11EJDE11
+ */
+DEFINE_HOOK(0x005B3693, _Process_Receive_Packet_Extend_Command_Count, 5)
+{
+    GET(FrameStatsStruct*, their, EDI);
+    GET(EventClass*, event, EBX);
+
+    unsigned const held = static_cast<unsigned>(their->Recv);
+    unsigned short const count = event->Data.FrameInfo.CommandCount;
+
+    /**
+     *  Counts only grow, and never by 32768 between two packets; a smaller one is an older packet.
+     */
+    unsigned short const ahead = static_cast<unsigned short>(count - static_cast<unsigned short>(held));
+    unsigned const extended = ahead < 0x8000
+        ? held + ahead
+        : held - static_cast<unsigned short>(static_cast<unsigned short>(held) - count);
+
+    if (extended > held) {
+        their->Recv = static_cast<long>(extended);
+    }
+
+    return 0x005B373F;
+}
 
 
 /**

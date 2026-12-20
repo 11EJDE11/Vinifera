@@ -148,3 +148,4 @@ This page lists all vanilla bugs fixed by Vinifera.
 - Fix an exploit that allowed players to place buildings anywhere on the map.
 - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell.
 - Fix a multiplayer desync caused by drawing aircraft shadows.
+- Fix a desync in long multiplayer games: once a player had sent 65535 commands, a frame could run before all of that player's commands for it had arrived.
