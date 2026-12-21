@@ -40,8 +40,11 @@
  *  from the player. The number is only 16 bits, so after 65535 it starts again from 0. Every
  *  number after that is lower than the remembered 65535, so the remembered number stops going
  *  up, while the count of commands received keeps going up. The game then always thinks it has
- *  everything and stops waiting for that player: a frame could run while some commands were
- *  still on the way, and that machine desynced. This turns the number back into the full count.
+ *  everything and stops waiting for that player. Each machine runs the frame with whatever
+ *  commands it has by then: where a packet was lost and resent, the frame runs without it and
+ *  the late commands are thrown away, while machines that got it in time run them, so the games
+ *  no longer match. This turns the number back into the full count, so a machine missing a
+ *  packet waits for it again.
  *
  *  TSpp's FrameStatsStruct names are swapped: Recv holds the count the sender claims.
  *
