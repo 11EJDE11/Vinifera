@@ -35,11 +35,13 @@
 
 
 /**
- *  Each packet says how many commands its sender has sent so far, so a frame can wait until
- *  all of them have arrived. The number is only 16 bits, so it starts again from 0 after 65535
- *  commands, and the game stopped waiting for that player from then on: a frame could run
- *  while some of their commands were still on the way, and that machine desynced. This turns
- *  the number back into the full count before it is used.
+ *  Each packet says how many commands its sender has sent so far. The game remembers the
+ *  highest of these numbers and won't run a frame until it has received that many commands
+ *  from the player. The number is only 16 bits, so after 65535 it starts again from 0. Every
+ *  number after that is lower than the remembered 65535, so the remembered number stops going
+ *  up, while the count of commands received keeps going up. The game then always thinks it has
+ *  everything and stops waiting for that player: a frame could run while some commands were
+ *  still on the way, and that machine desynced. This turns the number back into the full count.
  *
  *  TSpp's FrameStatsStruct names are swapped: Recv holds the count the sender claims.
  *
